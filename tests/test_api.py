@@ -66,13 +66,22 @@ class TestApiAndTestScreen(unittest.TestCase):
         self.assertEqual(results[0]["record"]["id"], "aathichoodi:2")
         self.assertEqual(results[0]["record"]["work"], "Aathichoodi")
 
-        # 4. Export as UTF-8 JSONL
+        # 4. Export as UTF-8 JSONL (verses)
         exported = self.client.get(f"/api/datasets/{dataset_id}/export")
         self.assertEqual(exported.status_code, 200)
         lines = [ln for ln in exported.text.splitlines() if ln.strip()]
         self.assertEqual(len(lines), 3)
         parsed = json.loads(lines[0])
         self.assertEqual(parsed["text"], "அறம் செய விரும்பு")
+
+        # 5. Export training triples JSONL
+        exported_triples = self.client.get(f"/api/datasets/{dataset_id}/export-triples")
+        self.assertEqual(exported_triples.status_code, 200)
+        triple_lines = [ln for ln in exported_triples.text.splitlines() if ln.strip()]
+        self.assertGreaterEqual(len(triple_lines), 3)
+        first_triple = json.loads(triple_lines[0])
+        self.assertIn("query", first_triple)
+        self.assertIn("hard_negatives", first_triple)
 
     def test_missing_dataset_returns_404(self) -> None:
         res = self.client.post(

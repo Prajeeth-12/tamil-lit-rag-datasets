@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from tamil_lit_rag.chunker import ChunkMode, chunk_text
 from tamil_lit_rag.retrieval import HybridRetriever, SearchMode
 from tamil_lit_rag.schema import VerseRecord
+from tamil_lit_rag.triples import generate_triples
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -217,6 +218,27 @@ def create_app() -> FastAPI:
             media_type="application/x-ndjson; charset=utf-8",
             headers={
                 "Content-Disposition": f'attachment; filename="{safe_name}_{dataset_id}.jsonl"'
+            },
+        )
+
+    @app.get("/api/datasets/{dataset_id}/export-triples")
+    def export_training_triples(dataset_id: str, num_negatives: int = 2) -> PlainTextResponse:
+        stored = store.get(dataset_id)
+        if len(stored.records) < 2:
+            raise HTTPException(
+                status_code=422,
+                detail="At least 2 verses are required to generate training triples with hard negatives.",
+            )
+        triples = generate_triples(stored.records, num_negatives=max(1, min(num_negatives, 5)))
+        lines = [json.dumps(t.model_dump(), ensure_ascii=False) for t in triples]
+        safe_name = "".join(
+            ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in stored.work.lower()
+        ).strip("_") or "dataset"
+        return PlainTextResponse(
+            content="\n".join(lines) + "\n",
+            media_type="application/x-ndjson; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_name}_{dataset_id}_triples.jsonl"'
             },
         )
 

@@ -191,7 +191,8 @@
       <div class="actions">
         <button type="button" id="btn-preview">Preview Verses</button>
         <button type="button" class="primary" id="btn-build">Build &amp; Index Dataset</button>
-        <button type="button" id="btn-export" disabled>Export JSONL</button>
+        <button type="button" id="btn-export" disabled>Export Verses JSONL</button>
+        <button type="button" id="btn-export-triples" disabled>Export Triples JSONL</button>
         <span class="status" id="build-status">No dataset built yet.</span>
       </div>
     </section>
@@ -329,6 +330,7 @@
       status.className = "status ok";
       document.getElementById("btn-search").disabled = false;
       document.getElementById("btn-export").disabled = false;
+      document.getElementById("btn-export-triples").disabled = false;
       document.getElementById("query-input").value = "";
       document.getElementById("search-results").innerHTML = "";
     };
@@ -336,6 +338,12 @@
     document.getElementById("btn-export").onclick = () => {
       if (currentDatasetId) {
         window.location.href = `/api/datasets/${currentDatasetId}/export`;
+      }
+    };
+
+    document.getElementById("btn-export-triples").onclick = () => {
+      if (currentDatasetId) {
+        window.location.href = `/api/datasets/${currentDatasetId}/export-triples`;
       }
     };
 
